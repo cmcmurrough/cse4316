@@ -1,0 +1,191 @@
+%%% CSE 4316 ADS - WORKED EXAMPLE (Full-Stack Web App). Follows ISO/IEC/IEEE 42010:2022 + IEEE 1016-2009.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.0in]{geometry}
+\usepackage[T1]{fontenc}\usepackage[bitstream-charter]{mathdesign}\usepackage[latin1]{inputenc}
+\usepackage{amsmath}\usepackage{xcolor}\usepackage{cite}\usepackage{hyphenat}
+\usepackage{graphicx}\usepackage{float}\usepackage{subfigure}\usepackage{sectsty}
+\usepackage[compact]{titlesec}\usepackage[tablegrid]{vhistory}\usepackage{pbox}\usepackage{longtable}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\allsectionsfont{\color{accentcolor}\scshape\selectfont}
+\definecolor{accentcolor}{rgb}{0.0,0.0,0.5}
+\tikzset{
+  mod/.style={draw, rounded corners, fill=white, minimum height=8mm, minimum width=27mm, font=\footnotesize, align=center, inner sep=2pt},
+  ext/.style={draw, dashed, rounded corners, fill=black!4, minimum height=8mm, minimum width=24mm, font=\footnotesize\itshape, align=center, inner sep=2pt},
+  band/.style={draw=accentcolor!45, rounded corners, inner sep=3.5mm},
+  llbl/.style={font=\small\bfseries, text=accentcolor, align=left},
+  flow/.style={-{Latex[length=2mm]}, thick, draw=accentcolor!80},
+  fl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+}
+\newcommand{\teamname}{Team Fullstack}
+\newcommand{\productname}{CivicPulse Community Service-Request Dashboard}
+\newcommand{\coursename}{CSE 4316: Senior Design I}
+\newcommand{\semester}{Fall 2026}
+\newcommand{\docname}{Architectural Design Specification}
+\newcommand{\department}{Department of Computer Science \& Engineering}
+\newcommand{\university}{The University of Texas at Arlington}
+\newcommand{\authors}{Alan Turing \\ Grace Hopper \\ John Von Neumann \\ Ada Lovelace \\ Charles Babbage}
+\usepackage{fancyhdr}\pagestyle{fancy}\usepackage{lastpage}
+\lhead{}\chead{}\rhead{}\lfoot{\footnotesize \teamname \ - \semester}\cfoot{}
+\rfoot{\footnotesize page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.0pt}\renewcommand{\footrulewidth}{0.4pt}
+\usepackage[runin]{abstract}\abslabeldelim{\quad}\setlength{\abstitleskip}{-10pt}
+\renewcommand{\abstractname}{}\renewcommand{\abstracttextfont}{\color{accentcolor} \small \slshape}
+
+\begin{document}
+{\centering \huge \color{accentcolor} \sc \textbf{\department \\ \university} \par}
+\vspace{1 in}
+{\centering \huge \color{accentcolor} \sc \textbf{\docname \\ \coursename \\ \semester} \par}
+\vspace{0.5 in}
+\begin{figure}[h!]\centering\includegraphics[width=0.60\textwidth]{images/test_image}\end{figure}
+\vspace{0.5 in}
+{\centering \huge \color{accentcolor} \sc \textbf{\teamname \\ \productname} \par}
+\vspace{0.5 in}{\centering \large \sc \textbf{\authors} \par}
+\newpage
+\begin{versionhistory}
+  \vhEntry{0.1}{11.02.2026}{JVN}{document creation}
+  \vhEntry{1.0}{11.18.2026}{AT|GH|CB}{official release}
+\end{versionhistory}
+\newpage\setcounter{tocdepth}{2}\tableofcontents\newpage
+
+\section{Introduction}
+Architecture of \productname\ as an ISO/IEC/IEEE 42010:2022 \cite{ISO42010}
+description using IEEE 1016-2009 \cite{IEEE1016} viewpoints. Refines the SRS.
+Scope: the web frontend, backend API, and datastore, plus SSO/geocoding/SMTP
+integrations.
+
+\section{Stakeholders \& Architectural Concerns}
+\begin{table}[H]\begin{center}\begin{tabular}{ | p{3.5cm} | p{9.5cm} |}\hline
+\textbf{Stakeholder} & \textbf{Primary concerns} \\ \hline
+City (sponsor) & workflow fit, security, privacy, availability, cost \\ \hline
+Residents & easy submission, accessibility, status visibility \\ \hline
+Staff agents & efficient triage/assignment, role-appropriate access \\ \hline
+City IT & SSO integration, observability, deployability \\ \hline
+\end{tabular}\end{center}\end{table}
+
+\section{Architecture Viewpoints}
+Context (Section 4), Composition/Data Flow (Section 5), Logical/Functional
+(Sections 6--8), Deployment (Section 8). Style: a classic three-tier web
+application --- SPA presentation, stateless API, relational + geospatial datastore
+--- deployed as containers behind a reverse proxy. Interfaces \texttt{\#NN};
+subsystems \texttt{[Layer].[Name]}.
+
+\section{System Overview \& Context View}
+\begin{figure}[h!]\centering\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm]
+\node[mod] (xrp) {Presentation.ResidentPortal};
+\node[mod, right=of xrp] (xsd) {Presentation.StaffDashboard};
+\node[mod, below=15mm of xrp.west, anchor=west] (yapi) {Application.APIGateway};
+\node[mod, right=of yapi] (yreq) {Application.RequestService};
+\node[mod, right=of yreq] (ynot) {Application.Notification\\Service};
+\node[mod, below=15mm of yapi.west, anchor=west] (zds) {Data.Datastore};
+\node[mod, right=of zds] (zos) {Data.ObjectStore};
+\node[mod, right=of zos] (zint) {Data.Integrations};
+\begin{scope}[on background layer]
+\node[band, fill=blue!5, fit=(xrp)(xsd)] (bx) {};
+\node[band, fill=blue!9, fit=(yapi)(ynot)] (by) {};
+\node[band, fill=blue!5, fit=(zds)(zint)] (bz) {};
+\end{scope}
+\node[llbl, left=3mm of bx] {Presentation};
+\node[llbl, left=3mm of by] {Application};
+\node[llbl, left=3mm of bz] {Data};
+\draw[{Latex}-{Latex}, thick, draw=accentcolor!80] (bx.south) -- (by.north) node[fl,midway]{interfaces};
+\draw[{Latex}-{Latex}, thick, draw=accentcolor!80] (by.south) -- (bz.north) node[fl,midway]{interfaces};
+\end{tikzpicture}}
+\caption{Three-tier web architecture}\end{figure}
+External actors: residents and staff (browsers), the city SSO (OIDC), the mapping
+API, and the SMTP relay. Presentation renders UI; Application enforces logic, auth, and integrations; Data
+persists data.
+
+\section{Subsystem Definitions \& Data Flow}
+\begin{figure}[h!]\centering\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[ext] (res) at (0,1.5) {Resident};
+\node[ext] (staff) at (0,-1.5) {Staff};
+\node[mod] (xrp) at (3.3,1.5) {Presentation.ResidentPortal};
+\node[mod] (xsd) at (3.3,-1.5) {Presentation.StaffDashboard};
+\node[mod] (yapi) at (6.9,0) {Application.APIGateway};
+\node[ext] (sso) at (6.9,2.5) {City SSO (OIDC)};
+\node[mod] (yreq) at (10.6,0) {Application.RequestService};
+\node[mod] (ynot) at (10.6,-2.6) {Application.Notification Service};
+\node[mod] (zds) at (14.6,1.5) {Data.Datastore};
+\node[mod] (zos) at (14.6,0.2) {Data.ObjectStore};
+\node[mod] (zint) at (14.6,-1.1) {Data.Integrations};
+\node[ext] (smtp) at (14.6,-2.6) {SMTP relay};
+\node[ext] (mapapi) at (18.4,-1.1) {Mapping API};
+\draw[flow] (res) -- (xrp) node[fl,pos=0.5]{submit / track};
+\draw[flow] (staff) -- (xsd) node[fl,pos=0.5]{triage};
+\draw[flow] (xrp) -- (yapi) node[fl,pos=0.55]{REST};
+\draw[flow] (xsd) -- (yapi);
+\draw[{Latex}-{Latex}, thick, draw=accentcolor!80] (yapi) -- (sso) node[fl,pos=0.5]{OIDC};
+\draw[flow] (yapi) -- (yreq) node[fl,pos=0.5]{authorized};
+\draw[flow] (yreq) -- (zds) node[fl,pos=0.5]{requests};
+\draw[flow] (yreq) -- (zos) node[fl,pos=0.55]{photos};
+\draw[flow] (yreq) -- (zint) node[fl,pos=0.6]{geocode};
+\draw[flow] (yreq) -- (ynot) node[fl,pos=0.5]{status change};
+\draw[flow] (ynot) -- (smtp) node[fl,pos=0.5]{email};
+\draw[flow] (zint) -- (mapapi) node[fl,pos=0.5]{geocode API};
+\end{tikzpicture}}
+\caption{Browser $\rightarrow$ API $\rightarrow$ services $\rightarrow$ datastore/integrations}\end{figure}
+
+\section{Presentation Layer}
+\subsection{Presentation.ResidentPortal}
+\textbf{Responsibilities:} public SPA for submit/track (FR-01, FR-02), map picker
+(EI-02), accessible/responsive (US-01).
+\begin{table}[H]\begin{center}\begin{tabular}{ | p{1cm} | p{6cm} | p{2.6cm} | p{2.6cm} |}\hline
+ID & Description & Inputs & Outputs \\ \hline
+\#01 & Public REST calls & form data & request id, status \\ \hline
+\end{tabular}\end{center}\end{table}
+\subsection{Presentation.StaffDashboard}
+\textbf{Responsibilities:} authenticated SPA for triage/assignment/status (FR-03,
+FR-04); RBAC-aware UI (SE-01).
+
+\section{Application Layer}
+\subsection{Application.APIGateway}
+\textbf{Responsibilities:} single REST entry, TLS termination, OIDC validation, RBAC
+enforcement (SE-01).
+\begin{table}[H]\begin{center}\begin{tabular}{ | p{1cm} | p{6cm} | p{2.6cm} | p{2.6cm} |}\hline
+ID & Description & Inputs & Outputs \\ \hline
+\#02 & Authenticated API & requests + token & authorized calls \\ \hline
+\end{tabular}\end{center}\end{table}
+\subsection{Application.RequestService}
+\textbf{Responsibilities:} request lifecycle, triage, assignment, status history
+(FR-01--FR-04); duplicate detection (FR-05).
+\subsection{Application.NotificationService}
+\textbf{Responsibilities:} send status emails via SMTP on status change (FR-04).
+
+\section{Data Layer}
+\subsection{Data.Datastore}
+\textbf{Responsibilities:} PostgreSQL + PostGIS for requests, users, audit, and
+geospatial queries (FR-05 radius). \textbf{Deployment:} managed DB in the cloud
+project.
+\subsection{Data.ObjectStore}
+\textbf{Responsibilities:} store request photos.
+\subsection{Data.Integrations}
+\textbf{Responsibilities:} adapters for the geocoding API and SMTP relay, isolating
+external dependencies behind stable interfaces.
+
+\section{Architecture Decisions \& Rationale}
+\subsection{AD-01: Three-tier with stateless API}
+\textbf{Context:} multi-role web workflow, need for horizontal scale (PE-01, QA-01).
+\textbf{Decision:} stateless API behind a proxy with a shared datastore.
+\textbf{Alternatives:} server-rendered monolith (harder to scale/mobile).
+\textbf{Consequences:} clean SPA/API split; requires token-based auth. \textbf{Affects:} PE-01, SE-01, QA-01.
+\subsection{AD-02: Delegated identity via OIDC}
+\textbf{Context:} EI-01/SE-01 --- staff use city credentials. \textbf{Decision:}
+delegate to the city IdP; store no staff passwords. \textbf{Alternatives:} local
+accounts (more risk, poor fit). \textbf{Consequences:} depends on SSO availability. \textbf{Affects:} EI-01, SE-01.
+
+\section{Requirements Traceability}
+\begin{table}[H]\begin{center}\begin{tabular}{ | p{2cm} | p{5.5cm} | p{5cm} |}\hline
+\textbf{Req ID} & \textbf{Requirement (abbrev.)} & \textbf{Realizing subsystem(s)} \\ \hline
+FR-01/02 & Submit/track & Presentation.ResidentPortal, Application.RequestService \\ \hline
+FR-03 & Triage/assign & Presentation.StaffDashboard, Application.RequestService \\ \hline
+FR-04 & Status + notify & Application.RequestService, Application.NotificationService \\ \hline
+FR-05 & Duplicate detection & Application.RequestService, Data.Datastore \\ \hline
+SE-01 & RBAC + TLS & Application.APIGateway \\ \hline
+EI-01 & City SSO & Application.APIGateway \\ \hline
+\end{tabular}\end{center}\end{table}
+
+\bibliographystyle{reference/IEEEtran_custom}
+\bibliography{reference/refs}{}
+\end{document}

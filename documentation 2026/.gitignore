@@ -1,0 +1,18 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.dvi
+*.hst
+*.ver
+
+# Compiled PDFs are committed as deliverables; regenerate from source with
+# pdflatex+bibtex (see README.md).
